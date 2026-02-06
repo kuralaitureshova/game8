@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оқушыларды бағалау - Ағаш өсіру</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2e7d32;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-size: 1em;
+            color: #558b2f;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 12px;
+            padding: 10px;
+        }
+
+        .student-card {
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .tree-container {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .tree-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .tree-container.max-level {
+            cursor: not-allowed;
+        }
+
+        .student-name {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: #1b5e20;
+            margin-bottom: 6px;
+            min-height: 20px;
+        }
+
+        .score-display {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #388e3c;
+            padding: 4px 12px;
+            background: #a5d6a7;
+            border-radius: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .score-display.max-score {
+            background: linear-gradient(135deg, #ffd54f 0%, #ffb300 100%);
+            color: #f57f17;
+        }
+
+        .reset-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .reset-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .reset-button:active {
+            transform: translateY(0);
+        }
+
+        /* Айбарды төменгі жолға қою үшін */
+        .student-card:nth-child(25) {
+            grid-column: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌳 Оқушыларды бағалау жүйесі 🌳</h1>
+        <p>Ағашты басып, балл жинаңыз!</p>
+    </div>
+
+    <div class="container">
+        <div class="students-grid" id="studentsGrid"></div>
+    </div>
+
+    <button class="reset-button" onclick="resetAll()">🔄 Бәрін тазалау</button>
+
+    <script>
+        // Оқушылар тізімі (25 оқушы)
+        const students = [
+            "Кәусар",
+            "Бейбарыс",
+            "Амира",
+            "Аружан",
+            "Жанбота",
+            "Б.Айзере",
+            "Інжу",
+            "Ж.Гүлсезім",
+            "Дінмұхаммед",
+            "Талшын",
+            "Аян",
+            "Ұлбала",
+            "М.Айзере",
+            "Айару",
+            "Марғұлан",
+            "Нұрбекет",
+            "Диас",
+            "Сәбит",
+            "Нұрғалым",
+            "Мирас",
+            "Алмат",
+            "Әмірхан",
+            "Олжас",
+            "Ш.Гүлсезім",
+            "Айбар"
+        ];
+
+        // Әр оқушының деректерін сақтау объектісі
+        let studentData = {};
+
+        // Бастапқы деректерді орнату немесе LocalStorage-тен жүктеу
+        function initializeData() {
+            // Әдепкі деректер
+            students.forEach(student => {
+                studentData[student] = {
+                    score: 0,
+                    imageLevel: 1
+                };
+            });
+            
+            // LocalStorage-тен сақталған деректерді жүктеу
+            const saved = localStorage.getItem('treeAssessment');
+            if (saved) {
+                try {
+                    studentData = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Деректерді жүктеу қатесі:', e);
+                }
+            }
+        }
+
+        // Деректерді LocalStorage-ке сақтау
+        function saveData() {
+            localStorage.setItem('treeAssessment', JSON.stringify(studentData));
+        }
+
+        // Барлық оқушы карталарын экранға шығару
+        function renderStudents() {
+            const grid = document.getElementById('studentsGrid');
+            grid.innerHTML = '';
+
+            students.forEach(student => {
+                const data = studentData[student];
+                
+                // Оқушы картасын құру
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                
+                // Ағаш контейнері
+                const treeContainer = document.createElement('div');
+                treeContainer.className = 'tree-container';
+                if (data.score >= 10) {
+                    treeContainer.classList.add('max-level');
+                }
+                
+                // Ағаш суреті
+                const treeImage = document.createElement('img');
+                treeImage.className = 'tree-image';
+                treeImage.src = `${data.imageLevel}.png`;
+                treeImage.alt = student;
+                treeImage.draggable = false;
+                
+                treeContainer.appendChild(treeImage);
+                
+                // Ағашты басу оқиғасы
+                treeContainer.onclick = () => handleTreeClick(student);
+                
+                // Оқушы аты
+                const name = document.createElement('div');
+                name.className = 'student-name';
+                name.textContent = student;
+                
+                // Балл дисплейі
+                const score = document.createElement('div');
+                score.className = 'score-display';
+                score.id = `score-${student}`;
+                if (data.score >= 10) {
+                    score.classList.add('max-score');
+                }
+                score.textContent = `Балл: ${data.score} / 10`;
+                
+                // Элементтерді картаға қосу
+                card.appendChild(treeContainer);
+                card.appendChild(name);
+                card.appendChild(score);
+                
+                // Картаны grid-ке қосу
+                grid.appendChild(card);
+            });
+        }
+
+        // Ағашты басу функциясы
+        function handleTreeClick(student) {
+            const data = studentData[student];
+            
+            // Максималды балл жеткен болса, ештеңе істемеу
+            if (data.score >= 10) {
+                return;
+            }
+            
+            // Баллды және сурет деңгейін арттыру
+            data.score += 1;
+            data.imageLevel += 1;
+            
+            // Деректерді сақтау
+            saveData();
+            
+            // Тек қана өзгерген оқушының деректерін жаңарту (жылдам)
+            updateStudentCard(student);
+        }
+
+        // Жеке оқушы картасын жаңарту (толық қайта салмай)
+        function updateStudentCard(student) {
+            const data = studentData[student];
+            
+            // Суретті табу және лезде өзгерту
+            const cards = document.querySelectorAll('.student-card');
+            const studentIndex = students.indexOf(student);
+            const card = cards[studentIndex];
+            
+            if (card) {
+                const image = card.querySelector('.tree-image');
+                const scoreDisplay = card.querySelector('.score-display');
+                const treeContainer = card.querySelector('.tree-container');
+                
+                // Суретті лезде өзгерту
+                image.src = `${data.imageLevel}.png`;
+                
+                // Баллды жаңарту
+                scoreDisplay.textContent = `Балл: ${data.score} / 10`;
+                
+                // Максималды балл болса, стиль қосу
+                if (data.score >= 10) {
+                    scoreDisplay.classList.add('max-score');
+                    treeContainer.classList.add('max-level');
+                }
+            }
+        }
+
+        // Барлық деректерді тазалау
+        function resetAll() {
+            if (confirm('Барлық деректерді тазалағыңыз келе ме?')) {
+                // Барлық оқушылардың деректерін қайта орнату
+                students.forEach(student => {
+                    studentData[student] = {
+                        score: 0,
+                        imageLevel: 1
+                    };
+                });
+                
+                // Деректерді сақтау және экранды жаңарту
+                saveData();
+                renderStudents();
+            }
+        }
+
+        // Бетті жүктегенде іске қосу
+        window.onload = function() {
+            initializeData();
+            renderStudents();
+        };
+    </script>
+</body>
+</html>
